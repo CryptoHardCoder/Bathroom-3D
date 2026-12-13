@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ванная — панорама 360°</title>
+<meta name="claude:search" content="Интерактивная панорама 360° ванной комнаты, собранная из дизайнерских рендеров. Проведите пальцем, чтобы осмотреться, щипком приближайте; на плане видно направление взгляда, кружки открывают крупные планы ниши и раковины. Две точки обзора: стоя в центре и сидя на унитазе. Тёплый интерьер: дерево, бежевый мрамор, белый потолок. Пропорции комнаты приведены к планировке 2,2 × 2,6 м, взгляд с высоты 1,6 м.">
+<style>
+:root{--ink:#f4efe8;--panel:rgba(28,24,20,.58);--line:rgba(244,239,232,.55);--accent:#e9c79a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;height:100%;overflow:hidden;background:#17140f;color:var(--ink);
+  font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c.drag{cursor:grabbing}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#17140f;transition:opacity .5s;z-index:5}
+#load.done{opacity:0;pointer-events:none}
+#load b{display:block;font-weight:600;font-size:17px;letter-spacing:.01em;margin-bottom:10px}
+#bar{width:180px;height:3px;border-radius:2px;background:rgba(244,239,232,.18);overflow:hidden;margin:0 auto}
+#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#views{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));display:flex;padding:3px;border-radius:999px;background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3;white-space:nowrap}
+#views button{font:inherit;color:var(--ink);border:0;background:none;border-radius:999px;padding:7px 14px}
+#views button[aria-pressed=true]{background:rgba(233,199,154,.9);color:#231c14}
+#c{transition:opacity .25s}
+#hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));padding:8px 14px;border-radius:999px;
+  background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:3}
+#hint.off{opacity:0}
+#plan{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));width:108px;padding:8px 8px 6px;border-radius:14px;
+  background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}
+#plan svg{display:block;width:100%;height:auto;touch-action:none}
+#plan small{display:block;text-align:center;font-size:10px;opacity:.7;margin-top:3px}
+.room{fill:rgba(244,239,232,.08);stroke:var(--line);stroke-width:.03}
+.furn{fill:rgba(244,239,232,.2);stroke:var(--line);stroke-width:.018}
+.wall{fill:rgba(244,239,232,.38)}
+.door{stroke:var(--accent);stroke-width:.06;fill:none}
+#cone{fill:rgba(233,199,154,.5)}
+.me{fill:rgba(244,239,232,.25);stroke:var(--accent);stroke-width:.03}.me.on{fill:var(--accent)}
+.hs{fill:rgba(233,199,154,.16);stroke:var(--accent);stroke-width:.035;cursor:pointer}
+.hsdot{fill:var(--accent);pointer-events:none}
+#tools{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:3}
+#tools button{font:inherit;color:var(--ink);border:1px solid transparent;border-radius:999px;padding:9px 14px;background:var(--panel);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#dims{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:min(270px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));font-size:13px;padding:12px 14px;border-radius:14px;background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);z-index:3}
+#dims b{display:block;margin-bottom:6px;color:var(--accent);font-weight:600}
+#dims dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+#dims dt{opacity:.75}#dims dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tools button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.spot{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:0;padding:0;background:none;z-index:2;will-change:transform}
+.spot::before{content:"";position:absolute;inset:9px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 8px rgba(0,0,0,.35)}
+.spot::after{content:"";position:absolute;inset:18px;border-radius:50%;background:#fff}
+#zoom{position:fixed;inset:0;margin:0;background:rgba(15,12,9,.92);display:none;z-index:9;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#zoom.on{display:flex}
+#zoom img{max-width:100%;max-height:100%;object-fit:contain}
+#zoom button{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;
+  background:var(--panel);color:var(--ink);font-size:22px;line-height:1}
+#zoom figcaption{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;opacity:.8}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Панорама ванной 360°"></canvas>
+<div id="load"><div><b>Ванная · 360°</b><div id="bar"><i></i></div></div></div>
+<div id="views"><button data-v="stand" aria-pressed="true">Стоя</button><button data-v="sit" aria-pressed="false">Сидя на унитазе</button></div>
+<div id="hint">Ведите пальцем — осмотреться · щипок — зум</div>
+
+<div id="plan" aria-label="План ванной">
+<svg viewBox="-0.1 -0.1 2.4 2.79" id="svg">
+  <rect class="room" x="0" y="0" width="2.2" height="2.59"/>
+  <rect class="wall" x="0" y="0" width="0.18" height="0.72"/><rect class="wall" x="2.0" y="0" width="0.2" height="1.682"/><!-- ниши у ванны, инсталляция -->
+  <rect class="furn" x="0.18" y="0" width="1.82" height="0.72" rx="0.06"/><!-- ванна 1800×800 -->
+  <rect class="furn" x="0" y="0.792" width="0.605" height="1.318"/><!-- тумба -->
+  <rect class="furn" x="0.134" y="1.142" width="0.344" height="0.569" rx="0.07"/><!-- раковина -->
+  <rect class="furn" x="0" y="2.11" width="0.605" height="0.48"/><!-- пенал -->
+  <rect class="furn" x="1.803" y="1.682" width="0.397" height="0.908"/><!-- шкаф -->
+  <path class="furn" d="M2.004 1.065H1.75a.258.159 0 0 0 0 .318h.254z"/><!-- унитаз -->
+  <path class="door" d="M0.63 2.59H1.435"/>
+  <path id="cone" d=""/>
+  <circle class="me on" cx="1.3" cy="1.66" r="0.07"/><circle class="me" cx="1.67" cy="1.224" r="0.07"/>
+  <g data-shot="niche"><circle class="hs" cx="1.92" cy="0.36" r="0.17"/><circle class="hsdot" cx="1.92" cy="0.36" r="0.05"/></g>
+  <g data-shot="sink"><circle class="hs" cx="0.3" cy="1.43" r="0.17"/><circle class="hsdot" cx="0.3" cy="1.43" r="0.05"/></g>
+</svg>
+<small>дверь · 2,2 × 2,6 м</small>
+</div>
+
+<div id="dims" hidden><b>По планировке</b><dl><dt>Комната</dt><dd>2,20 × 2,59 м</dd><dt>Площадь</dt><dd>5,2 м²</dd><dt>Свободный пол</dt><dd>1,45 × 1,79 м</dd><dt>Проход у унитаза</dt><dd>0,86 м</dd><dt>Ванна</dt><dd>1,80 × 0,80 м</dd><dt>Тумба</dt><dd>1,29 × 0,55 м</dd><dt>Высота взгляда</dt><dd>1,6 м</dd></dl></div>
+<div id="tools"><button id="bdim" aria-pressed="false">Размеры</button><button id="b3d" aria-pressed="false" title="Лёгкий параллакс при повороте">3D-эффект</button></div>
+<button class="spot" data-shot="niche" aria-label="Крупный план: ниша у ванны"></button>
+<button class="spot" data-shot="sink" aria-label="Крупный план: раковина"></button>
+<figure id="zoom"><img alt=""><figcaption></figcaption><button aria-label="Закрыть">×</button></figure>
+
+<script>
+(function(){
+"use strict";
+var LEN=2.59;
+var VIEWS=[{id:'stand',C:[1.30,0.93,1.60],p:'',az:8,pitch:-8},          // стоя в центре свободного пола, глаза 1,6 м
+           {id:'sit',C:[1.67,1.366,1.18],p:'2',az:270,pitch:-6}];       // сидя на унитазе, глаза 1,18 м, взгляд на тумбу
+var cur=0,C=VIEWS[0].C;
+var SHOTS={niche:{src:'closeup_niche.jpg',cap:'Ниша у ванны',at:[2.0,2.26,1.38]},
+           sink:{src:'closeup_sink.jpg',cap:'Раковина',at:[0.29,1.15,0.9]}};
+var IMIN=1/3.2,IMAX=1/0.3;                   // кодирование глубины (1/м)
+var cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
+var st={az:8,pitch:-8,fov:(innerWidth<innerHeight?96:90),vaz:0,vp:0,par:false,dirty:true},ready=false;
+if(!gl){document.querySelector('#load b').textContent='Этот браузер не поддерживает WebGL';return;}
+
+// ---------- шейдер: луч из точки съёмки -> кубическая панорама (+ опциональный параллакс по карте глубины)
+var VS='attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
+var FS='precision highp float;uniform samplerCube T;uniform samplerCube D;uniform mat3 R;uniform vec2 S;uniform vec3 O;uniform float P;uniform float K;varying vec2 v;'+
+ 'float dep(vec3 d){return 1./(textureCube(D,d).r*('+(IMAX-IMIN).toFixed(5)+')+'+IMIN.toFixed(5)+');}'+
+ 'vec4 tx(vec3 d){vec3 a=abs(d);float m=max(a.x,max(a.y,a.z));vec3 e=d/m;float k=1.-1./2048.;if(a.x==m)e.yz*=k;else if(a.y==m)e.xz*=k;else e.xy*=k;return textureCube(T,e);}'+
+ 'void main(){vec2 p=v*S;float r=length(p),k=r/(K+1.),c=(-k*k*K+sqrt(k*k*(1.-K*K)+1.))/(k*k+1.),sn=k*(K+c);vec3 d=normalize(R*(r>1e-5?vec3(p/r*sn,-c):vec3(0.,0.,-1.)));'+
+ 'if(P>.5){float s=dep(d);vec3 q=O+d*s;for(int i=0;i<6;i++){float r=length(q);s+=(dep(q/r)-r)*.9;q=O+d*s;}d=q;}'+
+ 'gl_FragColor=tx(d);}';
+function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}
+var pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+var buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+var U={};['T','D','R','S','O','P','K'].forEach(function(n){U[n]=gl.getUniformLocation(pr,n);});
+gl.uniform1i(U.T,0);gl.uniform1i(U.D,1);
+
+// ---------- загрузка граней куба
+var FACES=['px','nx','py','ny','pz','nz'],maxCube=gl.getParameter(gl.MAX_CUBE_MAP_TEXTURE_SIZE),bar=document.querySelector('#bar i'),got=0;
+var TEX=[null,null];
+function cube(unit,prefix,ext,mips,done){
+  var tex=gl.createTexture(),n=0,imgs=[];
+  FACES.forEach(function(f,i){var im=new Image();im.onload=function(){imgs[i]=im;got++;bar.style.width=(got/12*100)+'%';if(++n==6)fin();};
+    im.onerror=function(){document.querySelector('#load b').textContent='Не удалось загрузить '+prefix+f+ext;};im.src=prefix+f+ext;});
+  function fin(){
+    gl.activeTexture(gl.TEXTURE0+unit);if(TEX[unit])gl.deleteTexture(TEX[unit]);TEX[unit]=tex;gl.bindTexture(gl.TEXTURE_CUBE_MAP,tex);
+    imgs.forEach(function(im,i){var src=im;
+      if(im.width>maxCube){var k=document.createElement('canvas');k.width=k.height=maxCube;k.getContext('2d').drawImage(im,0,0,maxCube,maxCube);src=k;}
+      gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+i,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);});
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    if(mips){gl.generateMipmap(gl.TEXTURE_CUBE_MAP);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      var e=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+      if(e)gl.texParameterf(gl.TEXTURE_CUBE_MAP,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));}
+    else gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    done();}
+}
+var pend=2,busy=false;function one(){if(--pend==0){ready=true;st.dirty=true;document.getElementById('load').classList.add('done');}}
+cube(0,'pano_','.jpg',false,one);cube(1,'depth_','.png',false,one);
+function setView(i){
+  if(i==cur||busy||!ready)return;busy=true;var v=VIEWS[i],n=2;cv.style.opacity=.35;
+  function fin(){if(--n)return;cur=i;C=v.C;st.az=v.az;st.pitch=v.pitch;st.vaz=st.vp=0;anim=null;busy=false;cv.style.opacity=1;st.dirty=true;
+    [].forEach.call(document.querySelectorAll('#views button'),function(b){b.setAttribute('aria-pressed',b.dataset.v==v.id);});
+    [].forEach.call(document.querySelectorAll('.me'),function(m,k){m.classList.toggle('on',k==i);});}
+  cube(0,'pano'+v.p+'_','.jpg',false,fin);cube(1,'depth'+v.p+'_','.png',false,fin);
+}
+
+// ---------- камера
+var D2R=Math.PI/180;
+function basis(){var a=st.az*D2R,p=st.pitch*D2R,ca=Math.cos(a),sa=Math.sin(a),cp=Math.cos(p),sp=Math.sin(p);
+  var f=[sa*cp,sp,-ca*cp],r=[ca,0,sa],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];return {f:f,r:r,u:u};}
+function kproj(){return 0;}   // 0 — обычная перспектива, ближе к 1 — стереографическая (для широкого угла)
+function scale(){var w=cv.clientWidth,h=cv.clientHeight,K=kproj(),a=st.fov*D2R/2,t=(K+1)*Math.sin(a)/(K+Math.cos(a));return w>=h?[t,t*h/w]:[t*w/h,t];}
+function resize(){var d=Math.min(window.devicePixelRatio||1,3),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);
+  if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);st.dirty=true;}}
+window.addEventListener('resize',resize);window.addEventListener('orientationchange',function(){setTimeout(resize,250);});
+
+// ---------- план и метки
+var cone=document.getElementById('cone'),spots=[].slice.call(document.querySelectorAll('.spot'));
+function hud(b,s){
+  var K=kproj(),kk=s[0]/(K+1),cc=(-kk*kk*K+Math.sqrt(kk*kk*(1-K*K)+1))/(kk*kk+1),hw=Math.min(Math.acos(cc),1.45),a=st.az*D2R,R=0.8,x=C[0],y=LEN-C[1];
+  function pt(t){return (x+R*Math.sin(t)).toFixed(3)+' '+(y-R*Math.cos(t)).toFixed(3);}
+  cone.setAttribute('d','M'+x+' '+y+'L'+pt(a-hw)+'A'+R+' '+R+' 0 0 1 '+pt(a+hw)+'Z');
+  var w=cv.clientWidth,h=cv.clientHeight;
+  spots.forEach(function(el){var P=SHOTS[el.dataset.shot].at,d=[P[0]-C[0],P[2]-C[2],-(P[1]-C[1])];
+    var z=d[0]*b.f[0]+d[1]*b.f[1]+d[2]*b.f[2],xr=d[0]*b.r[0]+d[1]*b.r[1]+d[2]*b.r[2],yu=d[0]*b.u[0]+d[1]*b.u[1]+d[2]*b.u[2],ln=Math.hypot(xr,yu,z),q=Math.hypot(xr,yu)||1e-6;
+    var ct=z/ln,rr=(K+1)*(q/ln)/(K+ct),X=xr/q*rr/s[0],Y=yu/q*rr/s[1];
+    var on=(K+ct)>0.15&&Math.abs(X)<1.1&&Math.abs(Y)<1.1;el.style.display=on?'block':'none';
+    if(on)el.style.transform='translate('+((X*.5+.5)*w).toFixed(1)+'px,'+((.5-Y*.5)*h).toFixed(1)+'px)';});
+}
+function draw(){
+  var b=basis(),s=scale();
+  gl.uniformMatrix3fv(U.R,false,[b.r[0],b.r[1],b.r[2],b.u[0],b.u[1],b.u[2],-b.f[0],-b.f[1],-b.f[2]]);
+  gl.uniform2f(U.S,s[0],s[1]);gl.uniform1f(U.K,kproj());
+  var k=st.par?0.055:0;gl.uniform3f(U.O,b.f[0]*k,b.f[1]*k*0.6,b.f[2]*k);gl.uniform1f(U.P,st.par?1:0);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);hud(b,s);
+}
+
+// ---------- жесты: один палец — поворот, два — зум; инерция
+var pts={},last=0,anim=null,hint=document.getElementById('hint');
+function clamp(){st.pitch=Math.max(-88,Math.min(88,st.pitch));st.fov=Math.max(32,Math.min(104,st.fov));st.az=((st.az%360)+360)%360;}
+function degPerPx(){return st.fov/Math.max(cv.clientWidth,cv.clientHeight);}
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);pts[e.pointerId]={x:e.clientX,y:e.clientY};st.vaz=st.vp=0;anim=null;cv.classList.add('drag');e.preventDefault();});
+cv.addEventListener('pointermove',function(e){var p=pts[e.pointerId];if(!p)return;var ids=Object.keys(pts),dx=e.clientX-p.x,dy=e.clientY-p.y,k=degPerPx();
+  if(ids.length==1){st.az-=dx*k;st.pitch+=dy*k;var now=performance.now(),dt=Math.max(now-last,8);last=now;st.vaz=-dx*k/dt*16;st.vp=dy*k/dt*16;}
+  else if(ids.length==2){var o=pts[ids[0]==e.pointerId?ids[1]:ids[0]],d0=Math.hypot(p.x-o.x,p.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+    if(d0>4&&d1>4)st.fov*=d0/d1;st.az-=dx*k*.5;st.pitch+=dy*k*.5;st.vaz=st.vp=0;}
+  p.x=e.clientX;p.y=e.clientY;clamp();st.dirty=true;hint.classList.add('off');});
+function up(e){delete pts[e.pointerId];if(!Object.keys(pts).length){cv.classList.remove('drag');if(performance.now()-last>90)st.vaz=st.vp=0;}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();st.fov*=Math.exp(e.deltaY*0.0012);clamp();st.dirty=true;hint.classList.add('off');},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();});});
+window.addEventListener('keydown',function(e){var k={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(k){st.az+=k[0];st.pitch+=k[1];clamp();st.dirty=true;}
+  if(e.key=='Escape')closeZoom();});
+
+// ---------- крупные планы и план
+var zoom=document.getElementById('zoom');
+function openZoom(k){var s=SHOTS[k];zoom.querySelector('img').src=s.src;zoom.querySelector('img').alt=s.cap;zoom.querySelector('figcaption').textContent=s.cap;zoom.classList.add('on');}
+function closeZoom(){zoom.classList.remove('on');}
+zoom.addEventListener('click',closeZoom);
+spots.forEach(function(el){el.addEventListener('click',function(){openZoom(el.dataset.shot);});});
+var svg=document.getElementById('svg');
+svg.addEventListener('click',function(e){var g=e.target.closest('[data-shot]');if(g){openZoom(g.dataset.shot);return;}
+  var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,x=vb.x+(e.clientX-r.left)/r.width*vb.width,y=LEN-(vb.y+(e.clientY-r.top)/r.height*vb.height);
+  for(var k=0;k<VIEWS.length;k++)if(k!=cur&&Math.hypot(x-VIEWS[k].C[0],y-VIEWS[k].C[1])<0.2){setView(k);return;}
+  var dx=x-C[0],dy=y-C[1];if(Math.hypot(dx,dy)<0.12)return;var to=Math.atan2(dx,dy)/D2R,d=((to-st.az+540)%360)-180;
+  anim={a0:st.az,d:d,t0:performance.now(),T:450+Math.abs(d)*2.2};st.vaz=st.vp=0;hint.classList.add('off');});
+var bd=document.getElementById('bdim'),dm=document.getElementById('dims');
+bd.addEventListener('click',function(){dm.hidden=!dm.hidden;bd.setAttribute('aria-pressed',!dm.hidden);});
+[].forEach.call(document.querySelectorAll('#views button'),function(b){b.addEventListener('click',function(){setView(b.dataset.v=='sit'?1:0);});});
+var b3=document.getElementById('b3d');
+b3.addEventListener('click',function(){st.par=!st.par;b3.setAttribute('aria-pressed',st.par);st.dirty=true;});
+
+function tick(t){
+  resize();
+  if(anim){var q=Math.min((t-anim.t0)/anim.T,1),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;st.az=anim.a0+anim.d*e;clamp();st.dirty=true;if(q>=1)anim=null;}
+  else if(!Object.keys(pts).length&&(Math.abs(st.vaz)>0.01||Math.abs(st.vp)>0.01)){st.az+=st.vaz;st.pitch+=st.vp;st.vaz*=0.93;st.vp*=0.93;clamp();st.dirty=true;}
+  if(ready&&st.dirty){st.dirty=false;draw();}
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__pano=st;
+})();
+</script>
+</body>
+</html>
